@@ -348,9 +348,29 @@ pub fn is_valid_env_var(candidate: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::error::AppError;
+
     use super::{
-        now_timestamp, EntryStatus, EntryUpsertInput, VaultEntry, VaultPayload, VaultSettings,
+        is_valid_env_var, normalize_list, normalize_optional, now_timestamp, EntryStatus,
+        EntryUpsertInput, VaultEntry, VaultPayload, VaultSettings,
     };
+
+    fn valid_upsert_input() -> EntryUpsertInput {
+        EntryUpsertInput {
+            id: None,
+            name: "OpenAI".into(),
+            provider: "OpenAI".into(),
+            env_var_name: "OPENAI_API_KEY".into(),
+            secret_value: Some("  sk-demo-value  ".into()),
+            model_family: None,
+            models: vec![],
+            tags: vec![],
+            notes: String::new(),
+            environment: String::new(),
+            agent_access_tags: vec![],
+            status: EntryStatus::Active,
+        }
+    }
 
     #[test]
     fn debug_output_redacts_secret_values() {
@@ -393,22 +413,95 @@ mod tests {
 
     #[test]
     fn create_validation_rejects_blank_secret_but_preserves_raw_value() {
-        let input = EntryUpsertInput {
-            id: None,
-            name: "OpenAI".into(),
-            provider: "OpenAI".into(),
-            env_var_name: "OPENAI_API_KEY".into(),
-            secret_value: Some("  sk-demo-value  ".into()),
-            model_family: None,
-            models: vec![],
-            tags: vec![],
-            notes: String::new(),
-            environment: String::new(),
-            agent_access_tags: vec![],
-            status: EntryStatus::Active,
-        };
+        let input = valid_upsert_input();
 
         assert!(input.validate(true).is_ok());
         assert_eq!(input.secret_value.as_deref(), Some("  sk-demo-value  "));
+
+        let mut blank_secret = valid_upsert_input();
+        blank_secret.secret_value = Some("   ".into());
+        assert!(matches!(
+            blank_secret.validate(true),
+            Err(AppError::Validation(_))
+        ));
+        assert!(blank_secret.validate(false).is_ok());
+    }
+
+    #[test]
+    fn settings_validation_enforces_bounds() {
+        assert!(VaultSettings::default().validate().is_ok());
+        assert!(VaultSettings {
+            idle_lock_minutes: 1,
+            clipboard_clear_seconds: 5,
+            reveal_auto_hide_seconds: 3,
+        }
+        .validate()
+        .is_ok());
+        assert!(VaultSettings {
+            idle_lock_minutes: 240,
+            clipboard_clear_seconds: 300,
+            reveal_auto_hide_seconds: 120,
+        }
+        .validate()
+        .is_ok());
+
+        for invalid in [
+            VaultSettings {
+                idle_lock_minutes: 0,
+                ..VaultSettings::default()
+            },
+            VaultSettings {
+                idle_lock_minutes: 241,
+                ..VaultSettings::default()
+            },
+            VaultSettings {
+                clipboard_clear_seconds: 4,
+                ..VaultSettings::default()
+            },
+            VaultSettings {
+                clipboard_clear_seconds: 301,
+                ..VaultSettings::default()
+            },
+            VaultSettings {
+                reveal_auto_hide_seconds: 2,
+                ..VaultSettings::default()
+            },
+            VaultSettings {
+                reveal_auto_hide_seconds: 121,
+                ..VaultSettings::default()
+            },
+        ] {
+            assert!(matches!(invalid.validate(), Err(AppError::Validation(_))));
+        }
+    }
+
+    #[test]
+    fn env_var_and_normalization_helpers_enforce_rules() {
+        assert!(is_valid_env_var("OPENAI_API_KEY"));
+        assert!(is_valid_env_var("_PRIVATE_2"));
+        assert!(!is_valid_env_var(""));
+        assert!(!is_valid_env_var("2FAST"));
+        assert!(!is_valid_env_var("BAD-NAME"));
+
+        let mut bad_env = valid_upsert_input();
+        bad_env.env_var_name = "BAD-NAME".into();
+        assert!(matches!(
+            bad_env.validate(true),
+            Err(AppError::Validation(_))
+        ));
+
+        assert_eq!(
+            normalize_list(vec![
+                " prod ".into(),
+                "".into(),
+                "  ".into(),
+                "prod".into(),
+                "billing".into(),
+            ]),
+            vec!["prod", "billing"]
+        );
+        assert_eq!(normalize_optional(Some("  gpt-4.1  ".into())), Some("gpt-4.1".into()));
+        assert_eq!(normalize_optional(Some("   ".into())), None);
+        assert_eq!(normalize_optional(None), None);
     }
 }
