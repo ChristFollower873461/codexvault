@@ -644,4 +644,81 @@ mod tests {
             .and_then(Value::as_array)
             .is_some_and(|items| !items.is_empty()));
     }
+
+    #[test]
+    fn generic_json_and_provider_snippet_exports_render_selected_entries() {
+        let payload = sample_payload(vec![
+            sample_entry(
+                "entry-1",
+                "OpenAI Primary",
+                "OpenAI",
+                EntryStatus::Active,
+                "sk-openai-1",
+                "2026-03-21T10:00:00Z",
+            ),
+            sample_entry(
+                "entry-2",
+                "Anthropic Eval",
+                "Anthropic",
+                EntryStatus::Old,
+                "sk-anthropic-2",
+                "2026-03-20T10:00:00Z",
+            ),
+        ]);
+
+        let generic: Value = serde_json::from_str(
+            &render_export(&payload, &["entry-2".into()], "genericJson").unwrap(),
+        )
+        .unwrap();
+        let generic_items = generic.as_array().unwrap();
+        assert_eq!(generic_items.len(), 1);
+        assert_eq!(generic_items[0]["id"], "entry-2");
+        assert_eq!(generic_items[0]["secretValue"], "sk-anthropic-2");
+
+        let snippet: Value = serde_json::from_str(
+            &render_export(&payload, &["entry-1".into()], "providerSnippet").unwrap(),
+        )
+        .unwrap();
+        let snippet_items = snippet.as_array().unwrap();
+        assert_eq!(snippet_items.len(), 1);
+        assert_eq!(snippet_items[0]["provider"], "OpenAI");
+        assert_eq!(snippet_items[0]["apiKey"], "sk-openai-1");
+    }
+
+    #[test]
+    fn export_rejects_unknown_format_and_missing_entry_id() {
+        let payload = sample_payload(vec![sample_entry(
+            "entry-1",
+            "OpenAI Primary",
+            "OpenAI",
+            EntryStatus::Active,
+            "sk-openai-1",
+            "2026-03-21T10:00:00Z",
+        )]);
+
+        assert!(matches!(
+            render_export(&payload, &[], "unknownFormat"),
+            Err(crate::error::AppError::Validation(_))
+        ));
+        assert!(matches!(
+            render_export(&payload, &["missing-id".into()], "env"),
+            Err(crate::error::AppError::EntryNotFound)
+        ));
+    }
+
+    #[test]
+    fn openclaw_export_handles_all_revoked_selection() {
+        let payload = sample_payload(vec![sample_entry(
+            "entry-revoked",
+            "Groq Revoked",
+            "Groq",
+            EntryStatus::Revoked,
+            "sk-groq-revoked",
+            "2026-03-21T10:00:00Z",
+        )]);
+
+        let export = render_export(&payload, &[], "openClaw").unwrap();
+        assert!(export.contains("no exportable entries matched the current selection"));
+        assert!(!export.contains("sk-groq-revoked"));
+    }
 }

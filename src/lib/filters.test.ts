@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { filterEntries } from './filters'
+import { deriveFilterOptions, filterEntries } from './filters'
 import type { VaultEntryRecord } from './types'
 
 const entries: VaultEntryRecord[] = [
@@ -65,5 +65,48 @@ describe('filterEntries', () => {
         status: 'old',
       }),
     ).toEqual([entries[1]])
+  })
+
+  it('filters by environment, tag, and case-insensitive model metadata', () => {
+    expect(
+      filterEntries(entries, {
+        search: 'CLAUDE-SONNET-4-5',
+        provider: 'all',
+        environment: 'staging',
+        tag: 'staging',
+        status: 'all',
+      }),
+    ).toEqual([entries[1]])
+
+    expect(
+      filterEntries(entries, {
+        search: '',
+        provider: 'all',
+        environment: 'production',
+        tag: 'staging',
+        status: 'all',
+      }),
+    ).toEqual([])
+  })
+})
+
+describe('deriveFilterOptions', () => {
+  it('returns sorted unique providers, environments, and tags while skipping blanks', () => {
+    const withBlanks: VaultEntryRecord[] = [
+      ...entries,
+      {
+        ...entries[0],
+        id: '3',
+        provider: '',
+        environment: '',
+        tags: ['chat', 'alpha'],
+      },
+    ]
+
+    expect(deriveFilterOptions(withBlanks)).toEqual({
+      providers: ['Anthropic', 'OpenAI'],
+      environments: ['production', 'staging'],
+      tags: ['alpha', 'chat', 'prod', 'staging'],
+    })
   })
 })

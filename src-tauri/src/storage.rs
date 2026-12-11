@@ -119,7 +119,25 @@ mod tests {
         models::{VaultPayload, VaultSettings},
     };
 
-    use super::{load_envelope, open_vault, save_payload, MAX_VAULT_FILE_BYTES};
+    use super::{
+        load_envelope, normalize_vault_path, open_vault, save_payload, MAX_VAULT_FILE_BYTES,
+    };
+
+    #[test]
+    fn normalize_vault_path_appends_extension_when_missing() {
+        assert_eq!(
+            normalize_vault_path("/tmp/my-vault"),
+            std::path::PathBuf::from("/tmp/my-vault.cvault")
+        );
+        assert_eq!(
+            normalize_vault_path("/tmp/my-vault.cvault"),
+            std::path::PathBuf::from("/tmp/my-vault.cvault")
+        );
+        assert_eq!(
+            normalize_vault_path("/tmp/my-vault.bak"),
+            std::path::PathBuf::from("/tmp/my-vault.bak")
+        );
+    }
 
     #[test]
     fn save_and_reload_round_trip_succeeds() {

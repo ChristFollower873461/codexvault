@@ -273,4 +273,38 @@ mod tests {
             Err(AppError::UnsupportedVaultFormat)
         ));
     }
+
+    #[test]
+    fn unsupported_envelope_format_version_and_cipher_are_rejected() {
+        let payload = VaultPayload {
+            vault_name: "CodexVault".into(),
+            settings: VaultSettings::default(),
+            entries: vec![],
+        };
+        let kdf = default_kdf_metadata();
+        let mut key = Zeroizing::new(vec![0_u8; super::KEY_LEN]);
+        OsRng.fill_bytes(key.as_mut_slice());
+        let valid_envelope = encrypt_payload(&payload, key.as_slice(), &kdf).unwrap();
+
+        let mut bad_format = valid_envelope.clone();
+        bad_format.format = "othervault".into();
+        assert!(matches!(
+            super::validate_envelope_metadata(&bad_format),
+            Err(AppError::UnsupportedVaultFormat)
+        ));
+
+        let mut bad_version = valid_envelope.clone();
+        bad_version.version = 2;
+        assert!(matches!(
+            super::validate_envelope_metadata(&bad_version),
+            Err(AppError::UnsupportedVaultFormat)
+        ));
+
+        let mut bad_cipher = valid_envelope;
+        bad_cipher.cipher.algorithm = "chacha20-poly1305".into();
+        assert!(matches!(
+            super::validate_envelope_metadata(&bad_cipher),
+            Err(AppError::UnsupportedVaultFormat)
+        ));
+    }
 }

@@ -1,15 +1,15 @@
 # Dependency Audit Posture
 
-Last reviewed: 2026-08-01
+Last reviewed: 2026-12-11
 
 CodexVault treats dependency freshness as a security boundary, but it does not upgrade across breaking major versions merely to make version numbers larger. The maintained baseline is the newest compatible line that passes the frontend, Rust, and desktop build gates.
 
 ## Current baseline
 
-- Tauri runtime: `2.11.5`
+- Tauri runtime: `2.11.6`
 - Tauri JavaScript API: `2.11.1`
 - Tauri CLI: `2.11.4`
-- React: `19.2.8`
+- React: `19.2.9`
 - Vite: `8.2.0`
 - Rust toolchain / MSRV: `1.94.0`
 

@@ -178,7 +178,7 @@ pub fn upsert_entry(
             session
                 .payload
                 .entries
-                .sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()));
+                .sort_by_key(|entry| entry.name.to_lowercase());
             persist_session(session)
         })
         .ok_or(AppError::VaultLocked)??;

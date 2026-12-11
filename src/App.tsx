@@ -21,10 +21,13 @@ import {
   pickNewVaultFile,
   readClipboardText,
 } from './lib/desktop'
-import { deriveFilterOptions, filterEntries } from './lib/filters'
+import {
+  deriveFilterOptions,
+  filterEntries,
+  type EntryFilters,
+} from './lib/filters'
 import type {
   AppSnapshot,
-  EntryStatus,
   EntryUpsertInput,
   ExportFormat,
   VaultSettings,
@@ -67,16 +70,7 @@ interface OpenClawReportState {
 interface OpenClawReviewState {
   targetFormat: 'openClaw' | 'openClawBundle'
   targetIds: string[]
-  targetKey: string
   report: OpenClawReportState
-}
-
-interface FiltersState {
-  search: string
-  provider: string
-  environment: string
-  tag: string
-  status: EntryStatus | 'all'
 }
 
 const timestampFormatter = new Intl.DateTimeFormat(undefined, {
@@ -137,7 +131,7 @@ function errorMessage(error: unknown) {
   return 'The requested action could not be completed.'
 }
 
-function hasActiveFilters(filters: FiltersState) {
+function hasActiveFilters(filters: EntryFilters) {
   return (
     filters.search.trim().length > 0 ||
     filters.provider !== 'all' ||
@@ -294,7 +288,7 @@ function parseOpenClawReport(content: string): OpenClawReportState | null {
   }
 }
 
-const initialFilters: FiltersState = {
+const initialFilters: EntryFilters = {
   search: '',
   provider: 'all',
   environment: 'all',
@@ -313,7 +307,7 @@ function App() {
   const [flash, setFlash] = useState<string | null>(null)
   const [pendingVaultPath, setPendingVaultPath] = useState<string | null>(null)
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null)
-  const [filters, setFilters] = useState<FiltersState>(initialFilters)
+  const [filters, setFilters] = useState<EntryFilters>(initialFilters)
   const [editorMode, setEditorMode] = useState<'create' | 'edit' | null>(null)
   const [exportScope, setExportScope] = useState<'selected' | 'filtered'>(
     'selected',
@@ -352,11 +346,10 @@ function App() {
   })
   const filtersActive = hasActiveFilters(filters)
 
-  const selectedEntry =
+  const selectedEntryDetails =
     filteredEntries.find((entry) => entry.id === selectedEntryId) ??
     filteredEntries[0] ??
     null
-  const selectedEntryDetails = selectedEntry
   const effectiveExportScope =
     exportScope === 'filtered' || !selectedEntryDetails ? 'filtered' : 'selected'
   const exportIds =
@@ -387,7 +380,7 @@ function App() {
     })
   }, [clearSensitiveUiState])
 
-  function updateFilters(updater: (current: FiltersState) => FiltersState) {
+  function updateFilters(updater: (current: EntryFilters) => EntryFilters) {
     setFilters(updater)
     setSelectedEntryId(null)
     clearSensitiveUiState()
@@ -703,7 +696,6 @@ function App() {
     setOpenClawReview({
       targetFormat,
       targetIds: [...exportIds],
-      targetKey: exportTargetKey,
       report,
     })
   }
@@ -998,7 +990,7 @@ function App() {
               onChange={(event) =>
                 updateFilters((current) => ({
                   ...current,
-                  status: event.target.value as FiltersState['status'],
+                  status: event.target.value as EntryFilters['status'],
                 }))
               }
             >

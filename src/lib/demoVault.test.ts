@@ -62,4 +62,41 @@ describe('browser demo vault', () => {
       }),
     )
   })
+
+  it('renders env, genericJson, providerSnippet, and openClaw previews and clones snapshots', () => {
+    const first = getDemoSnapshot()
+    first.session?.entries.pop()
+    expect(getDemoSnapshot().session?.entries).toHaveLength(5)
+
+    const envPreview = previewDemoExport([], 'env')
+    expect(envPreview).toContain('OPENAI_API_KEY="demo_openai_primary_not_a_real_key"')
+    expect(envPreview).not.toContain('GITHUB_TOKEN')
+
+    const genericJson = JSON.parse(
+      previewDemoExport(['demo-anthropic-evals'], 'genericJson'),
+    ) as Array<{ provider: string; envVarName: string; secretValue: string }>
+    expect(genericJson).toEqual([
+      expect.objectContaining({
+        provider: 'Anthropic',
+        envVarName: 'ANTHROPIC_API_KEY',
+        secretValue: 'demo_anthropic_evals_not_a_real_key',
+      }),
+    ])
+
+    const snippets = JSON.parse(
+      previewDemoExport(['demo-anthropic-evals'], 'providerSnippet'),
+    ) as Array<{ provider: string; apiKey: string; models: string[] }>
+    expect(snippets).toEqual([
+      expect.objectContaining({
+        provider: 'anthropic',
+        apiKey: 'demo_anthropic_evals_not_a_real_key',
+      }),
+    ])
+
+    const openClawEnv = previewDemoExport(
+      ['demo-openai-primary', 'demo-openai-legacy', 'demo-github-revoked'],
+      'openClaw',
+    )
+    expect(openClawEnv).toBe('OPENAI_API_KEY="demo_openai_primary_not_a_real_key"')
+  })
 })
