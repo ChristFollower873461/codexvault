@@ -390,7 +390,7 @@ function App() {
     updateFilters(() => initialFilters)
   }
 
-  function scheduleClipboardClear(
+  async function scheduleClipboardClear(
     expectedValue: string,
     timeoutSeconds: number,
   ) {
@@ -647,7 +647,7 @@ function App() {
 
     try {
       const clipboardValue = await readClipboardText()
-      scheduleClipboardClear(
+      await scheduleClipboardClear(
         clipboardValue,
         nextSnapshot.session?.settings.clipboardClearSeconds ?? 30,
       )
@@ -667,7 +667,7 @@ function App() {
 
     try {
       const clipboardValue = await readClipboardText()
-      scheduleClipboardClear(
+      await scheduleClipboardClear(
         clipboardValue,
         nextSnapshot.session?.settings.clipboardClearSeconds ?? 30,
       )
