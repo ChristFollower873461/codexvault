@@ -9,18 +9,13 @@ use crate::error::{AppError, AppResult};
 pub const VAULT_FORMAT: &str = "codexvault";
 pub const VAULT_VERSION: u8 = 1;
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum EntryStatus {
+    #[default]
     Active,
     Old,
     Revoked,
-}
-
-impl Default for EntryStatus {
-    fn default() -> Self {
-        Self::Active
-    }
 }
 
 impl Zeroize for EntryStatus {
