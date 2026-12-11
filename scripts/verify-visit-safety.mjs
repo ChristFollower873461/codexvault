@@ -52,3 +52,15 @@ test("browser walkthrough responses carry strict visit-safety headers", async ()
   assert.match(csp, /object-src 'none'/);
   assert.match(csp, /upgrade-insecure-requests/);
 });
+
+test("browser walkthrough serves non-production HTTP without redirect while keeping headers", async () => {
+  const response = await worker.fetch(
+    new Request("http://127.0.0.1:8787/"),
+    assetEnvironment(),
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("location"), null);
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+});
