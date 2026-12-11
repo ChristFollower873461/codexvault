@@ -43,7 +43,7 @@ CodexVault uses `Tauri + React + TypeScript`.
 
 ## Current release status
 
-- Dependency baseline refreshed on 2026-08-01: Tauri `2.11.5`, current compatible React/tooling releases, zero npm audit findings, and zero RustSec vulnerabilities.
+- Dependency baseline refreshed on 2026-12-11: Tauri `2.11.6`, React `19.2.9`, and zero RustSec vulnerabilities (remaining npm dev-tooling advisories require major or breaking transitive upgrades).
 - Pull requests and `main` now run dedicated frontend, Rust, and dependency-audit quality gates.
 - Verified locally on macOS with `npm run lint`, `npm test`, `npm run cargo:test`, `npm run tauri:smoke`, and `npm run tauri:build`.
 - Local macOS `.app` and `.dmg` packaging succeeds.
